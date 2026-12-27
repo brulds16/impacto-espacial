@@ -126,7 +126,7 @@ h2{font:700 24px "Courier New",monospace;letter-spacing:.06em;color:var(--cy);te
 /* =========================================================
    CONFIGURAÇÃO
    ========================================================= */
-const W = 960, H = 540, TOP = 54, BOT = H - 14;          // coordenadas lógicas fixas (16:9)
+let W = 960; const H = 540, TOP = 54, BOT = H - 14;          // altura lógica fixa; a largura se ajusta à tela (mínimo 16:9)
 const SAVE_KEY = 'impacto-espacial-v1';
 const MAX_LIVES = 5, PSPEED = 290;
 const $ = id => document.getElementById(id);
@@ -703,7 +703,11 @@ function switchWeapon() {
   P.cur = ord[(i + 1) % 3]; SFX.click();
 }
 function useSpecial(dt) {
-  if (!curSpec()) { P.laser = false; return; }
+  if (!curSpec()) {
+    P.laser = false; const n = performance.now();
+    if (n - (P.nmAt || 0) > 1600) { P.nmAt = n; addMsg('Sem arma especial: pegue as cápsulas M, B ou Z', 1.8, '#ff9a3c'); SFX.click(); vib(20); }
+    return;
+  }
   if (P.cur === 'M' && P.spCd <= 0) { P.spec.M--; P.spCd = .38; pb.push({x:P.x + 14, y:P.y, vx:260, vy:-30, dmg:5, w:12, h:7, hom:true, life:3}); SFX.missile(); }
   else if (P.cur === 'B' && P.spCd <= 0) { P.spec.B--; P.spCd = 1.3; bomb(); }
   else if (P.cur === 'Z') { P.laser = true; P.lzT += dt; if (P.lzT > .45) { P.lzT = 0; P.spec.Z--; } if ((Date.now() / 120 | 0) % 3 === 0) SFX.laser(); }
@@ -745,7 +749,7 @@ function startLevel(n) {
   const L = LV[n - 1];
   S = {lvl:n, t:0, ev:genScript(n - 1), ei:0, phase:'intro', pt:0, scroll:L.scroll, bgx:0, L};
   BG = buildBG(n - 1); boss = null; eb.length = en.length = pb.length = pu.length = ob.length = pt.length = fx.length = 0; msgs = [];
-  P.wl = 1; P.x = 90; P.y = H / 2; P.inv = 2; P.laser = false; P.dead = false; P.en = Math.max(P.en, 60);
+  P.wl = 1; P.spec.M = Math.max(P.spec.M, 3); P.cur = P.spec.M > 0 ? 'M' : P.cur; P.x = 90; P.y = H / 2; P.inv = 2; P.laser = false; P.dead = false; P.en = Math.max(P.en, 60);
   addMsg('FASE ' + n, 2.4, '#fff'); addMsg(L.name, 2.4, '#ffb347'); if (n > 1) addMsg('Arma volta ao nível 1: pegue as cápsulas U', 2.8, '#ffd84a'); setMusic('level', n - 1);
 }
 function spawnPillar(e) {
@@ -1056,7 +1060,9 @@ function fit() {
   applyTurn();
   const wrap = $('cvwrap'), lcd = SV.visual === 'lcd', pad2 = lcd ? 28 : 0;
   const aw = Math.max(80, wrap.clientWidth - pad2), ah = Math.max(60, wrap.clientHeight - pad2);
-  const w = Math.min(aw, ah * 16 / 9), h = w * 9 / 16, dpr = Math.min(window.devicePixelRatio || 1, SV.quality === 'alta' ? 2 : 1.5);
+  const nW = lcd ? 960 : Math.round(clamp(540 * aw / ah, 960, 1320));
+  if (nW !== W) { W = nW; if (S) BG = buildBG(Math.max(0, (S.lvl || 1) - 1)); }
+  const w = Math.min(aw, ah * W / H), h = w * H / W, dpr = Math.min(window.devicePixelRatio || 1, SV.quality === 'alta' ? 2 : 1.5);
   cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cscale = cv.width / W;
   ctx.imageSmoothingEnabled = false;
   const portrait = !turned && innerHeight > innerWidth * 1.05; $('cvwrap').style.alignItems = portrait && !lcd ? 'flex-start' : 'center';
@@ -1297,6 +1303,7 @@ function drawPU(p, now) {
   ctx.fillStyle = '#fff'; ctx.fillRect(sx - 1, sy - 3, 2, 6); ctx.fillRect(sx - 3, sy - 1, 6, 2);
 }
 function render(now) {
+  if (touchUI && P) { const sb = $('bSpec'), q = P.spec[P.cur] | 0, lab = 'ESPEC.<br><small>' + {M:'míssil', B:'bomba', Z:'laser'}[P.cur] + ' ' + q + '</small>'; if (sb.dataset.l !== lab) { sb.dataset.l = lab; sb.innerHTML = lab; sb.style.opacity = q > 0 ? '' : '.55'; } }
   ctx.setTransform(cscale, 0, 0, cscale, 0, 0); ctx.imageSmoothingEnabled = false;
   if (!S || !BG) { ctx.clearRect(0, 0, W, H); return; }
   const sh = shake > .4 ? shake : 0; ctx.save(); if (sh) ctx.translate(R(-sh, sh) * .5, R(-sh, sh) * .5);
