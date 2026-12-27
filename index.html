@@ -87,6 +87,8 @@ h2{font:700 24px "Courier New",monospace;letter-spacing:.06em;color:var(--cy);te
 #touch button.hold{background:rgba(255,179,71,.38);}
 #bSpec{width:92px;height:92px;right:calc(var(--sar) + 22px);bottom:calc(var(--sab) + 26px);font-size:15px;}
 #bSw{width:60px;height:60px;right:calc(var(--sar) + 38px);bottom:calc(var(--sab) + 132px);}
+#bSide{width:56px;height:56px;right:calc(var(--sar) + 10px);top:calc(var(--sat) + 116px);font-size:26px;}
+#touch.mirror #bSide{right:auto;left:calc(var(--sal) + 10px);}
 #bPause{width:56px;height:56px;right:calc(var(--sar) + 10px);top:calc(var(--sat) + 52px);font-size:18px;}
 #jbase{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);display:none;pointer-events:none;}
 #jknob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,179,71,.5);border:2px solid rgba(255,255,255,.7);}
@@ -110,8 +112,9 @@ h2{font:700 24px "Courier New",monospace;letter-spacing:.06em;color:var(--cy);te
   <div id="touch">
     <div id="jbase"><div id="jknob"></div></div>
     <button id="bSpec" aria-label="Arma especial">ESPEC.</button>
-    <button id="bSw" aria-label="Trocar arma especial">TROCAR</button>
+    <button id="bSw" aria-label="Trocar arma especial">ARMA</button>
     <button id="bPause" aria-label="Pausar">II</button>
+    <button id="bSide" aria-label="Trocar o lado do controle">&#8644;</button>
   </div>
   <div id="rot">Gire o celular de lado, ou <b>toque aqui para girar a tela</b>: o jogo fica bem maior.</div>
   <div id="ov" class="ov"></div>
@@ -861,7 +864,7 @@ function showOv(name) {
 }
 const HOWSVG = '<svg viewBox="0 0 420 110" width="420" height="110" aria-hidden="true" fill="none" stroke="#ffb347" stroke-width="2"><circle cx="70" cy="58" r="34" fill="rgba(255,179,71,.12)"/><circle cx="70" cy="58" r="14" fill="rgba(255,179,71,.5)"/><text x="70" y="104" fill="#e6dccf" stroke="none" font-size="12" text-anchor="middle">joystick</text>'
  + '<circle cx="250" cy="62" r="30" fill="rgba(255,255,255,.14)"/><text x="250" y="66" fill="#fff" stroke="none" font-size="11" text-anchor="middle">ESPEC.</text><text x="250" y="104" fill="#e6dccf" stroke="none" font-size="12" text-anchor="middle">arma especial</text>'
- + '<circle cx="388" cy="40" r="18" fill="rgba(255,255,255,.14)"/><text x="388" y="43" fill="#fff" stroke="none" font-size="8" text-anchor="middle">TROCAR</text></svg>';
+ + '<circle cx="388" cy="40" r="18" fill="rgba(255,255,255,.14)"/><text x="388" y="43" fill="#fff" stroke="none" font-size="8" text-anchor="middle">ARMA</text></svg>';
 const screens = {
   main(){
     return `<div class="panel"><div class="title">IMPACTO<br>ESPACIAL</div><div class="sub">Recorde: ${pad(SV.hi, 5)}</div><div class="menu two">
@@ -904,6 +907,7 @@ const screens = {
   pause(){
     return `<div class="panel"><h2>Pausado</h2><div class="menu">
       <button class="btn pri" data-a="resume">Continuar</button><button class="btn" data-a="restart">Reiniciar fase</button>
+      <button class="btn" data-a="tog" data-v="hand">Trocar lado do controle <b>${SV.hand === 'right' ? 'Direito' : 'Esquerdo'}</b></button>
       <button class="btn" data-a="go" data-v="opts">Opções</button><button class="btn" data-a="menu">Menu principal</button></div></div>`;
   },
   complete(){
@@ -1007,6 +1011,7 @@ function holdBtn(id, key) {
 holdBtn('bSpec', 'spec');
 $('bSw').addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'playing') switchWeapon(); });
 $('bPause').addEventListener('pointerdown', e => { e.preventDefault(); pauseGame(); });
+$('bSide').addEventListener('pointerdown', e => { e.preventDefault(); SV.hand = SV.hand === 'right' ? 'left' : 'right'; persist(); hideJoy(); updateTouch(); addMsg('Controle no lado ' + (SV.hand === 'right' ? 'direito' : 'esquerdo'), 1.6, '#ffd84a'); });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
 // Teclado retrô (visual LCD): 8/0 cima-baixo, * / # trás-frente, 1/3 especial, 4 especial, 6 troca
