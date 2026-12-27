@@ -64,6 +64,10 @@ h2{font:700 24px "Courier New",monospace;letter-spacing:.06em;color:var(--cy);te
 .stats{text-align:center;font:700 18px "Courier New",monospace;margin:6px 0 10px;line-height:1.6;}
 .newhi{color:var(--or);animation:bl .6s steps(1) infinite;}
 @keyframes bl{50%{opacity:.2;}}
+#app.turned .menu.two{grid-template-columns:1fr 1fr;} #app.turned .panel{max-width:620px;} #app.turned .title{font-size:26px;} #app.turned .sub{display:none;} #app.turned .btn{min-height:44px;padding:6px 12px;font-size:15px;}
+#app.turned .panel{padding:10px 14px;} #app.turned .grid8{grid-template-columns:repeat(4,1fr);} #app.turned .grid8 .btn{min-height:54px;}
+#app.turned #bSpec{width:80px;height:80px;} #app.turned #bSw{width:56px;height:56px;right:calc(var(--sar) + 34px);bottom:calc(var(--sab) + 114px);}
+#rot{pointer-events:auto !important;cursor:pointer;} #rot b{color:#ffb347;text-decoration:underline;}
 @media (max-height:660px){ .menu.two{grid-template-columns:1fr 1fr;} .panel{max-width:min(94vw,620px);} }
 @media (max-height:520px){
   .title{font-size:26px;} .sub{display:none;} .btn{min-height:44px;padding:6px 12px;font-size:15px;}
@@ -106,7 +110,7 @@ h2{font:700 24px "Courier New",monospace;letter-spacing:.06em;color:var(--cy);te
     <button id="bSw" aria-label="Trocar arma especial">TROCAR</button>
     <button id="bPause" aria-label="Pausar">II</button>
   </div>
-  <div id="rot">Gire o celular para o modo paisagem: o jogo fica bem maior.</div>
+  <div id="rot">Gire o celular de lado, ou <b>toque aqui para girar a tela</b>: o jogo fica bem maior.</div>
   <div id="ov" class="ov"></div>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
@@ -127,7 +131,7 @@ const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in win
 const pad = (n, l) => String(Math.max(0, n | 0)).padStart(l, '0');
 
 /* ---------- Progresso e opções (localStorage) ---------- */
-const SV = {unlocked:1, hi:0, score:0, sfx:true, music:true, vib:true, auto:IS_TOUCH, visual:'moderno', quality:IS_TOUCH ? 'baixa' : 'alta', touch:'joystick', keypad:false};
+const SV = {unlocked:1, hi:0, score:0, sfx:true, music:true, vib:true, auto:IS_TOUCH, visual:'moderno', quality:IS_TOUCH ? 'baixa' : 'alta', touch:'joystick', keypad:false, turn:0};
 try { const o = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); for (const k in SV) if (k in o && typeof o[k] === typeof SV[k]) SV[k] = o[k]; } catch (e) {}
 SV.unlocked = clamp(SV.unlocked | 0, 1, 8);
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SV)); } catch (e) {} };
@@ -282,7 +286,7 @@ const SHIP = (() => {
   g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(9, -2.6, 7, 1.3, -.1, 0, 6.283); g.fill();
   return c;
 })();
-function drawShip(x, y) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(SHIP, x - 42, y - 26.25, 84, 52.5); ctx.restore(); }
+function drawShip(x, y) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(SHIP, x - 50, y - 31.25, 100, 62.5); ctx.restore(); }
 
 const E = { // hp, pontos, caixa de colisão (metade), velocidade base
   straight:{hp:1, pts:100, hw:14, hh:10, sp:190}, sine:{hp:1, pts:120, hw:14, hh:10, sp:150}, chaser:{hp:2, pts:150, hw:14, hh:9, sp:135},
@@ -677,7 +681,7 @@ function respawn() {
   P.dead = false; P.x = 90; P.y = H / 2; P.en = 100; P.inv = 2; P.shield = 0;
 }
 function shoot() {
-  const x = P.x + 38, y = P.y, l = P.wl, v = 680 + l * 25;
+  const x = P.x + 44, y = P.y, l = P.wl, v = 680 + l * 25;
   const add = (dy, a, d) => pb.push({x, y:y + dy, vx:Math.cos(a) * v, vy:Math.sin(a) * v, dmg:d || 1, w:14, h:5});
   if (l === 1) { add(0, 0); P.cd = .17; }
   else if (l === 2) { add(-8, 0); add(8, 0); P.cd = .17; }
@@ -823,7 +827,12 @@ function idleUpdate(dt) {                              // atração no menu: fun
 /* =========================================================
    FLUXO: iniciar, pausar, fim de fase, game over
    ========================================================= */
+function goLandscape() {                               // no celular: tela cheia e paisagem (quando o aparelho permite)
+  if (!IS_TOUCH) return;
+  try { const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen; if (rq && !document.fullscreenElement) Promise.resolve(rq.call(d)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
+}
 function startRun(n, score) {
+  goLandscape();
   unlock(); P = newPlayer(3, n); SC = score | 0; newHi = false; startLevel(n); state = 'playing'; showOv(''); updateTouch();
 }
 function pauseGame() { if (state !== 'playing') return; state = 'paused'; IN.fire = IN.spec = false; IN.jx = IN.jy = 0; hideJoy(); showOv('pause'); }
@@ -884,6 +893,7 @@ const screens = {
       <button class="btn" data-a="visual">Visual <b>${SV.visual === 'lcd' ? 'LCD Retrô' : 'Moderno'}</b></button>
       <button class="btn" data-a="tog" data-v="quality">Partículas <b>${SV.quality === 'alta' ? 'Alta' : 'Baixa'}</b></button>
       <button class="btn" data-a="tog" data-v="touch">Controle de toque <b>${SV.touch === 'joystick' ? 'Joystick' : 'Arrastar nave'}</b></button>
+      <button class="btn" data-a="tog" data-v="turn">Girar tela (celular em pé) <b>${['Desligado', 'Para a direita', 'Para a esquerda'][SV.turn]}</b></button>
       <button class="btn" data-a="tog" data-v="keypad">Teclado retrô (LCD) <b>${onoff(SV.keypad)}</b></button>
       <button class="btn" data-a="back">Voltar</button></div></div>`;
   },
@@ -916,6 +926,7 @@ function act(a, v) {
     case 'tog': {
       if (v === 'sound') { const on = !(SV.sfx || SV.music); SV.sfx = SV.music = on; }
       else if (v === 'quality') SV.quality = SV.quality === 'alta' ? 'baixa' : 'alta';
+      else if (v === 'turn') SV.turn = (SV.turn + 1) % 3;
       else if (v === 'touch') SV.touch = SV.touch === 'joystick' ? 'arrastar' : 'joystick';
       else SV[v] = !SV[v];
       persist(); applyAudio(); applyVisual(); fit(); showOv(ovName); break;
@@ -965,19 +976,20 @@ ov.addEventListener('click', e => { if (e.detail !== 0) return; const b = e.targ
 
 // Toque: joystick flutuante à esquerda, botões à direita
 const jbase = $('jbase'), jknob = $('jknob'); let joy = null, drag = null;
+$('rot').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); SV.turn = 1; persist(); fit(); }, true);
 function hideJoy() { jbase.style.display = 'none'; IN.jx = IN.jy = 0; joy = drag = null; for (const id of ['bSpec']) $(id).classList.remove('hold'); }
 document.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') return; touchUI = true; updateTouch(); unlock();
   if (state !== 'playing' || e.target.closest('#touch button') || e.target.closest('#ov') || e.target.closest('#keypad')) return;
-  if (e.clientX > innerWidth * .55) return;
-  if (SV.touch === 'joystick') { joy = {id:e.pointerId, ox:e.clientX, oy:e.clientY}; jbase.style.display = 'block'; jbase.style.left = e.clientX + 'px'; jbase.style.top = e.clientY + 'px'; jknob.style.transform = 'translate(0,0)'; }
-  else drag = {id:e.pointerId, x:e.clientX, y:e.clientY};
+  const q = lp(e); if (q.x > vw() * .55) return;
+  if (SV.touch === 'joystick') { joy = {id:e.pointerId, ox:q.x, oy:q.y}; jbase.style.display = 'block'; jbase.style.left = q.x + 'px'; jbase.style.top = q.y + 'px'; jknob.style.transform = 'translate(0,0)'; }
+  else drag = {id:e.pointerId, x:q.x, y:q.y};
 });
 document.addEventListener('pointermove', e => {
   if (joy && e.pointerId === joy.id) {
-    let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const l = Math.hypot(dx, dy), r = 52; if (l > r) { dx *= r / l; dy *= r / l; }
+    const q = lp(e); let dx = q.x - joy.ox, dy = q.y - joy.oy; const l = Math.hypot(dx, dy), r = 52; if (l > r) { dx *= r / l; dy *= r / l; }
     jknob.style.transform = `translate(${dx}px,${dy}px)`; const m = Math.min(1, l / r), dz = m < .12 ? 0 : m; IN.jx = l ? dx / Math.min(l, r) * dz : 0; IN.jy = l ? dy / Math.min(l, r) * dz : 0;
-  } else if (drag && e.pointerId === drag.id) { const s = W / cv.getBoundingClientRect().width; IN.dx += (e.clientX - drag.x) * s * 1.15; IN.dy += (e.clientY - drag.y) * s * 1.15; drag.x = e.clientX; drag.y = e.clientY; }
+  } else if (drag && e.pointerId === drag.id) { const q = lp(e), s = W / cv.clientWidth; IN.dx += (q.x - drag.x) * s * 1.15; IN.dy += (q.y - drag.y) * s * 1.15; drag.x = q.x; drag.y = q.y; }
 });
 const endPtr = e => { if (joy && e.pointerId === joy.id) { joy = null; IN.jx = IN.jy = 0; jbase.style.display = 'none'; } if (drag && e.pointerId === drag.id) drag = null; };
 document.addEventListener('pointerup', endPtr); document.addEventListener('pointercancel', endPtr);
@@ -1001,9 +1013,24 @@ document.querySelectorAll('#keypad button').forEach(b => {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
 });
 
+let turned = false;
+const vw = () => turned ? innerHeight : innerWidth, vh = () => turned ? innerWidth : innerHeight;
+function lp(e) {                                        // ponto do toque nas coordenadas do jogo (considera a tela girada)
+  if (!turned) return {x:e.clientX, y:e.clientY};
+  return SV.turn === 1 ? {x:e.clientY, y:innerWidth - e.clientX} : {x:innerHeight - e.clientY, y:e.clientX};
+}
+function applyTurn() {
+  const app = $('app');
+  turned = !!SV.turn && innerHeight > innerWidth * 1.05;
+  app.classList.toggle('turned', turned);
+  if (turned) {
+    app.style.width = innerHeight + 'px'; app.style.height = innerWidth + 'px'; app.style.transformOrigin = '0 0';
+    app.style.transform = SV.turn === 1 ? `translateX(${innerWidth}px) rotate(90deg)` : `translateY(${innerHeight}px) rotate(-90deg)`;
+  } else { app.style.width = app.style.height = app.style.transform = app.style.transformOrigin = ''; }
+}
 function updateTouch() {
   $('touch').classList.toggle('on', touchUI && state === 'playing');
-  const portrait = innerHeight > innerWidth * 1.05;
+  const portrait = !turned && innerHeight > innerWidth * 1.05;
   $('rot').style.display = (touchUI && portrait && (state === 'playing' || state === 'menu')) ? 'block' : 'none';
   $('rot').style.top = (cv.getBoundingClientRect().bottom + 8) + 'px';
 }
@@ -1015,12 +1042,13 @@ const cv = $('cv'); let ctx = cv.getContext('2d');
 let cscale = 1;
 function applyVisual() { const lcd = SV.visual === 'lcd'; $('app').classList.toggle('lcd', lcd); $('app').classList.toggle('kp', lcd && SV.keypad); }
 function fit() {
+  applyTurn();
   const wrap = $('cvwrap'), lcd = SV.visual === 'lcd', pad2 = lcd ? 28 : 0;
   const aw = Math.max(80, wrap.clientWidth - pad2), ah = Math.max(60, wrap.clientHeight - pad2);
   const w = Math.min(aw, ah * 16 / 9), h = w * 9 / 16, dpr = Math.min(window.devicePixelRatio || 1, SV.quality === 'alta' ? 2 : 1.5);
   cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cscale = cv.width / W;
   ctx.imageSmoothingEnabled = false;
-  const portrait = innerHeight > innerWidth * 1.05; $('cvwrap').style.alignItems = portrait && !lcd ? 'flex-start' : 'center';
+  const portrait = !turned && innerHeight > innerWidth * 1.05; $('cvwrap').style.alignItems = portrait && !lcd ? 'flex-start' : 'center';
   updateTouch();
 }
 new ResizeObserver(fit).observe($('cvwrap')); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 120));
@@ -1264,7 +1292,7 @@ function render(now) {
   drawBG();
   if (state === 'menu') {                              // nave decorativa no menu
     const y = H / 2 + Math.sin(now / 700) * 26, x = 220 + Math.sin(now / 1300) * 20;
-    for (const dy of [-7, 7]) flame(x - 31, y + dy * 1.07, 14, now / 1000, -1, 3.2);
+    for (const dy of [-7, 7]) flame(x - 36, y + dy * 1.25, 16, now / 1000, -1, 3.8);
     drawShip(x, y);
     for (let i = 0; i < 6; i++) { ctx.fillStyle = hexA('#fff0cf', .8 - i * .12); ctx.fillRect(x + 50 + i * 70 + (now / 3 % 70), y - 1, 18, 3); }
     ctx.restore(); return;
@@ -1291,12 +1319,12 @@ function render(now) {
   for (const p of pu) drawPU(p, now);
   if (!P.dead) {                                       // nave do jogador
     if (P.laser) {
-      const lx = P.lzEnd || W, x0 = P.x + 38, len = Math.max(0, lx - x0), sw = Math.sin(now / 35);
+      const lx = P.lzEnd || W, x0 = P.x + 44, len = Math.max(0, lx - x0), sw = Math.sin(now / 35);
       ctx.fillStyle = hexA('#9dff5a', .16); ctx.fillRect(x0, P.y - 17, len, 34); ctx.fillStyle = hexA('#9dff5a', .45); ctx.fillRect(x0, P.y - 8 + sw, len, 16 - sw * 2); ctx.fillStyle = '#eaffd0'; ctx.fillRect(x0, P.y - 3, len, 6); ctx.fillStyle = '#fff'; ctx.fillRect(x0, P.y - 1.2, len, 2.4);
       glow(x0, P.y, 26, '#9dff5a', .85); glow(lx, P.y, 24, '#ffffff', .6);
     }
     const blink = P.inv > 0 && ((now / 80) | 0) % 2 && P.inv < 2.1;
-    if (!blink) { const fl = 11 + Math.sin(P.flame * 45) * 3; for (const dy of [-7.5, 7.5]) { glow(P.x - 29, P.y + dy, 16, '#ff9a3c', .4); flame(P.x - 31, P.y + dy, fl + 1, P.flame, -1, 3.2); } drawShip(P.x, P.y); }
+    if (!blink) { const fl = 11 + Math.sin(P.flame * 45) * 3; for (const dy of [-8.8, 8.8]) { glow(P.x - 34, P.y + dy, 19, '#ff9a3c', .42); flame(P.x - 36, P.y + dy, fl + 3, P.flame, -1, 3.8); } drawShip(P.x, P.y); }
     if (P.shield > 0) {
       const g = ctx.createRadialGradient(P.x, P.y, 10, P.x, P.y, 36); g.addColorStop(0, 'rgba(168,240,184,0)'); g.addColorStop(.75, 'rgba(168,240,184,.16)'); g.addColorStop(1, 'rgba(210,255,220,.55)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, 36, 0, 6.283); ctx.fill(); ctx.strokeStyle = hexA('#d2ffdc', .55 + Math.sin(now / 90) * .25); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(P.x, P.y, 35, 0, 6.283); ctx.stroke();
