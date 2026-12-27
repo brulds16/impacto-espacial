@@ -282,7 +282,7 @@ const SHIP = (() => {
   g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(9, -2.6, 7, 1.3, -.1, 0, 6.283); g.fill();
   return c;
 })();
-function drawShip(x, y) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(SHIP, x - 60, y - 37.5, 120, 75); ctx.restore(); }
+function drawShip(x, y) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(SHIP, x - 42, y - 26.25, 84, 52.5); ctx.restore(); }
 
 const E = { // hp, pontos, caixa de colisão (metade), velocidade base
   straight:{hp:1, pts:100, hw:14, hh:10, sp:190}, sine:{hp:1, pts:120, hw:14, hh:10, sp:150}, chaser:{hp:2, pts:150, hw:14, hh:9, sp:135},
@@ -677,7 +677,7 @@ function respawn() {
   P.dead = false; P.x = 90; P.y = H / 2; P.en = 100; P.inv = 2; P.shield = 0;
 }
 function shoot() {
-  const x = P.x + 50, y = P.y, l = P.wl, v = 680 + l * 25;
+  const x = P.x + 38, y = P.y, l = P.wl, v = 680 + l * 25;
   const add = (dy, a, d) => pb.push({x, y:y + dy, vx:Math.cos(a) * v, vy:Math.sin(a) * v, dmg:d || 1, w:14, h:5});
   if (l === 1) { add(0, 0); P.cd = .17; }
   else if (l === 2) { add(-8, 0); add(8, 0); P.cd = .17; }
@@ -1264,7 +1264,7 @@ function render(now) {
   drawBG();
   if (state === 'menu') {                              // nave decorativa no menu
     const y = H / 2 + Math.sin(now / 700) * 26, x = 220 + Math.sin(now / 1300) * 20;
-    for (const dy of [-7, 7]) flame(x - 44, y + dy * 1.5, 18, now / 1000, -1, 4.2);
+    for (const dy of [-7, 7]) flame(x - 31, y + dy * 1.07, 14, now / 1000, -1, 3.2);
     drawShip(x, y);
     for (let i = 0; i < 6; i++) { ctx.fillStyle = hexA('#fff0cf', .8 - i * .12); ctx.fillRect(x + 50 + i * 70 + (now / 3 % 70), y - 1, 18, 3); }
     ctx.restore(); return;
@@ -1291,12 +1291,12 @@ function render(now) {
   for (const p of pu) drawPU(p, now);
   if (!P.dead) {                                       // nave do jogador
     if (P.laser) {
-      const lx = P.lzEnd || W, x0 = P.x + 50, len = Math.max(0, lx - x0), sw = Math.sin(now / 35);
+      const lx = P.lzEnd || W, x0 = P.x + 38, len = Math.max(0, lx - x0), sw = Math.sin(now / 35);
       ctx.fillStyle = hexA('#9dff5a', .16); ctx.fillRect(x0, P.y - 17, len, 34); ctx.fillStyle = hexA('#9dff5a', .45); ctx.fillRect(x0, P.y - 8 + sw, len, 16 - sw * 2); ctx.fillStyle = '#eaffd0'; ctx.fillRect(x0, P.y - 3, len, 6); ctx.fillStyle = '#fff'; ctx.fillRect(x0, P.y - 1.2, len, 2.4);
       glow(x0, P.y, 26, '#9dff5a', .85); glow(lx, P.y, 24, '#ffffff', .6);
     }
     const blink = P.inv > 0 && ((now / 80) | 0) % 2 && P.inv < 2.1;
-    if (!blink) { const fl = 11 + Math.sin(P.flame * 45) * 3; for (const dy of [-10.5, 10.5]) { glow(P.x - 42, P.y + dy, 22, '#ff9a3c', .45); flame(P.x - 44, P.y + dy, fl + 5, P.flame, -1, 4.2); } drawShip(P.x, P.y); }
+    if (!blink) { const fl = 11 + Math.sin(P.flame * 45) * 3; for (const dy of [-7.5, 7.5]) { glow(P.x - 29, P.y + dy, 16, '#ff9a3c', .4); flame(P.x - 31, P.y + dy, fl + 1, P.flame, -1, 3.2); } drawShip(P.x, P.y); }
     if (P.shield > 0) {
       const g = ctx.createRadialGradient(P.x, P.y, 10, P.x, P.y, 36); g.addColorStop(0, 'rgba(168,240,184,0)'); g.addColorStop(.75, 'rgba(168,240,184,.16)'); g.addColorStop(1, 'rgba(210,255,220,.55)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, 36, 0, 6.283); ctx.fill(); ctx.strokeStyle = hexA('#d2ffdc', .55 + Math.sin(now / 90) * .25); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(P.x, P.y, 35, 0, 6.283); ctx.stroke();
